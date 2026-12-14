@@ -1,4 +1,5 @@
 {
-  "version": "0.0",
-  "url": "https://raw.githubusercontent.com/R1Kovalenko/RangTracker/refs/heads/main/LHelper.lua"
+  "version": "0.2",
+  "url": "https://raw.githubusercontent.com/Cr4ckX0/DominateHub/refs/heads/main/script/%5BD%5DFH.lua",
+  "changelog": "- Исправлена кодировка UTF-8\n- Обновлен путь к update.json"
 }
