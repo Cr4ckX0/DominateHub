@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.lua text encoding=utf-8 eol=crlf
+*.json text encoding=utf-8 eol=lf
+*.md text encoding=utf-8 eol=lf
