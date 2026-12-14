@@ -1,6 +1,6 @@
 script_name("[D]FH")
 script_author("DominateHub")
-script_version("0.4")
+script_version("0.6")
 
 local imgui = require("mimgui")
 local encoding = require("encoding")
@@ -11,14 +11,10 @@ local okReq, requests = pcall(require, "requests")
 encoding.default = "CP1251"
 local u8 = encoding.UTF8
 
--- ================= НАСТРОЙКИ GIT (ВЕРСИЯ 0.4) =================
-local CURRENT_VERSION = "0.4"
+-- ================= НАСТРОЙКИ GIT (ВЕРСИЯ 0.5) =================
+local CURRENT_VERSION = "0.5"
 local GITHUB_VERSION_URL = "https://raw.githubusercontent.com/Cr4ckX0/DominateHub/refs/heads/main/update/update.json"
 local FALLBACK_SCRIPT_URL = "https://raw.githubusercontent.com/Cr4ckX0/DominateHub/refs/heads/main/script/%5BD%5DFH.lua"
-
--- Анти-спам проверок при перезагрузках
-_G.DFH_LAST_CHECK = _G.DFH_LAST_CHECK or 0
-_G.DFH_JUST_UPDATED_TO = _G.DFH_JUST_UPDATED_TO or nil
 
 -- ================= ХЕЛПЕРЫ КОДИРОВКИ И ЧАТА =================
 local function toCp1251(str)
@@ -57,7 +53,6 @@ local THEMES = {
 local fonts = {
     regular = nil,
     bold = nil,
-    small = nil
 }
 
 local state = {
@@ -68,10 +63,10 @@ local state = {
     scale = imgui.new.float(1.0),
     opacity = imgui.new.float(0.96),
 
-    -- Апдейтер
+    -- Апдейтер (только ручная проверка)
     isUpdating = false,
     latestVersion = CURRENT_VERSION,
-    statusText = "Актуальная версия (" .. CURRENT_VERSION .. ")",
+    statusText = "Ручная проверка (v" .. CURRENT_VERSION .. ")",
     changelog = "",
 
     -- Инвайт-центр
@@ -136,41 +131,31 @@ local nearbyPlayers = {
 }
 
 local memberSearch = imgui.new.char[64]("")
-local memberFilter = "all"
 local mgmtSubTab = "roster"
 
--- ================= АНТИ-СПАМ АВТООБНОВЛЕНИЕ =================
-function checkAndUpdateScript(manual)
-    if state.isUpdating then return end
-
-    local now = os.clock()
-    if not manual then
-        -- Не чаще раза в 60 секунд при автоматической проверке
-        if (now - _G.DFH_LAST_CHECK) < 60 then
-            return
-        end
-        if _G.DFH_JUST_UPDATED_TO == CURRENT_VERSION then
-            return
-        end
+-- ================= РУЧНАЯ ПРОВЕРКА ОБНОВЛЕНИЙ =================
+function checkAndUpdateScript()
+    if state.isUpdating then
+        chatMsg("{f1c40f}Проверка обновления уже выполняется...")
+        return
     end
-    _G.DFH_LAST_CHECK = now
 
     if not okReq or not requests then
         state.statusText = "Модуль requests не найден"
-        if manual then chatMsg("{e74c3c}Библиотека requests недоступна.") end
+        chatMsg("{e74c3c}Библиотека requests недоступна.")
         return
     end
 
     lua_thread.create(function()
         state.isUpdating = true
         state.statusText = "Проверка обновлений..."
-        if manual then chatMsg("{f1c40f}Проверка обновлений на GitHub...") end
+        chatMsg("{f1c40f}Проверка обновлений на GitHub...")
 
         local ok, res = pcall(requests.get, GITHUB_VERSION_URL)
         if not ok or not res or res.status_code ~= 200 or not res.text then
             state.isUpdating = false
             state.statusText = "Ошибка сети (" .. tostring(res and res.status_code or "fail") .. ")"
-            if manual then chatMsg("{e74c3c}Ошибка подключения к GitHub!") end
+            chatMsg("{e74c3c}Ошибка подключения к GitHub!")
             return
         end
 
@@ -178,7 +163,7 @@ function checkAndUpdateScript(manual)
         if not okJson or type(data) ~= "table" or not data.version then
             state.isUpdating = false
             state.statusText = "Ошибка update.json"
-            if manual then chatMsg("{e74c3c}Некорректный JSON в update.json!") end
+            chatMsg("{e74c3c}Некорректный JSON в update.json!")
             return
         end
 
@@ -189,7 +174,7 @@ function checkAndUpdateScript(manual)
         if remoteVer == CURRENT_VERSION then
             state.isUpdating = false
             state.statusText = "Установлена актуальная v" .. CURRENT_VERSION
-            if manual then chatMsg("{2ecc71}У вас актуальная версия: v" .. CURRENT_VERSION) end
+            chatMsg("{2ecc71}У вас актуальная версия: v" .. CURRENT_VERSION)
             return
         end
 
@@ -224,7 +209,6 @@ function checkAndUpdateScript(manual)
         out:write(content)
         out:close()
 
-        _G.DFH_JUST_UPDATED_TO = remoteVer
         state.statusText = "Обновлено до v" .. remoteVer
         chatMsg("{2ecc71}Успешно обновлено до v" .. remoteVer .. "! Перезагрузка...")
         wait(1200)
@@ -233,7 +217,7 @@ function checkAndUpdateScript(manual)
     end)
 end
 
--- ================= КАСТОМНЫЕ UI-КОМПОНЕНТЫ (CUSTOM DRAW) =================
+-- ================= КАСТОМНЫЕ UI-КОМПОНЕНТЫ =================
 local function getTheme()
     return THEMES[state.themeIdx] or THEMES[1]
 end
@@ -353,28 +337,27 @@ local function applyAmoldedStyle()
     style.ItemSpacing = imgui.ImVec2(8, 7)
 
     local c = style.Colors
-    c[imgui.Col.WindowBg]       = imgui.ImVec4(0.015, 0.015, 0.022, state.opacity[0])
-    c[imgui.Col.ChildBg]        = imgui.ImVec4(0.028, 0.028, 0.036, 0.96)
-    c[imgui.Col.Border]         = imgui.ImVec4(1.0, 1.0, 1.0, 0.08)
-    c[imgui.Col.TitleBg]        = imgui.ImVec4(0.024, 0.024, 0.032, 1.00)
-    c[imgui.Col.TitleBgActive]  = imgui.ImVec4(0.024, 0.024, 0.032, 1.00)
-    c[imgui.Col.FrameBg]        = imgui.ImVec4(0.055, 0.055, 0.075, 1.00)
-    c[imgui.Col.FrameBgHovered] = imgui.ImVec4(0.09, 0.09, 0.12, 1.00)
-    c[imgui.Col.FrameBgActive]  = imgui.ImVec4(0.12, 0.12, 0.16, 1.00)
-    c[imgui.Col.Button]         = imgui.ImVec4(0.08, 0.08, 0.11, 1.00)
-    c[imgui.Col.ButtonHovered]  = imgui.ImVec4(theme.accent[1], theme.accent[2], theme.accent[3], 0.80)
-    c[imgui.Col.ButtonActive]   = imgui.ImVec4(theme.accent[1], theme.accent[2], theme.accent[3], 1.00)
-    c[imgui.Col.SliderGrab]     = imgui.ImVec4(theme.accent[1], theme.accent[2], theme.accent[3], 1.00)
+    c[imgui.Col.WindowBg]         = imgui.ImVec4(0.015, 0.015, 0.022, state.opacity[0])
+    c[imgui.Col.ChildBg]          = imgui.ImVec4(0.028, 0.028, 0.036, 0.96)
+    c[imgui.Col.Border]           = imgui.ImVec4(1.0, 1.0, 1.0, 0.08)
+    c[imgui.Col.TitleBg]          = imgui.ImVec4(0.024, 0.024, 0.032, 1.00)
+    c[imgui.Col.TitleBgActive]    = imgui.ImVec4(0.024, 0.024, 0.032, 1.00)
+    c[imgui.Col.FrameBg]          = imgui.ImVec4(0.055, 0.055, 0.075, 1.00)
+    c[imgui.Col.FrameBgHovered]   = imgui.ImVec4(0.09, 0.09, 0.12, 1.00)
+    c[imgui.Col.FrameBgActive]    = imgui.ImVec4(0.12, 0.12, 0.16, 1.00)
+    c[imgui.Col.Button]           = imgui.ImVec4(0.08, 0.08, 0.11, 1.00)
+    c[imgui.Col.ButtonHovered]    = imgui.ImVec4(theme.accent[1], theme.accent[2], theme.accent[3], 0.80)
+    c[imgui.Col.ButtonActive]     = imgui.ImVec4(theme.accent[1], theme.accent[2], theme.accent[3], 1.00)
+    c[imgui.Col.SliderGrab]       = imgui.ImVec4(theme.accent[1], theme.accent[2], theme.accent[3], 1.00)
     c[imgui.Col.SliderGrabActive] = imgui.ImVec4(1.0, 1.0, 1.0, 1.0)
-    c[imgui.Col.CheckMark]      = imgui.ImVec4(theme.accent[1], theme.accent[2], theme.accent[3], 1.00)
-    c[imgui.Col.Separator]      = imgui.ImVec4(1.0, 1.0, 1.0, 0.07)
+    c[imgui.Col.CheckMark]        = imgui.ImVec4(theme.accent[1], theme.accent[2], theme.accent[3], 1.00)
+    c[imgui.Col.Separator]        = imgui.ImVec4(1.0, 1.0, 1.0, 0.07)
 end
 
 imgui.OnInitialize(function()
     local io = imgui.GetIO()
     io.IniFilename = nil
 
-    -- Поиск шрифта для Android (MonetLoader) или Windows
     local candidates = {
         "/system/fonts/Roboto-Medium.ttf",
         "/system/fonts/Roboto-Regular.ttf",
@@ -450,9 +433,7 @@ imgui.OnFrame(
         imgui.SetNextWindowSize(imgui.ImVec2(w, h), imgui.Cond.Always)
 
         if imgui.Begin(toUtf8("DOMINATE FAM HELPER  |  v" .. CURRENT_VERSION), state.winOpen, imgui.WindowFlags.NoCollapse) then
-            -- Левая навигация
             imgui.BeginChild("##Sidebar", imgui.ImVec2(170, -1), true)
-                -- Карточка профиля
                 local sp = imgui.GetCursorScreenPos()
                 local sdl = imgui.GetWindowDrawList()
                 sdl:AddRectFilled(sp, imgui.ImVec2(sp.x + 150, sp.y + 44), 0xFF0E0E14, 10.0)
@@ -491,7 +472,6 @@ imgui.OnFrame(
 
             imgui.SameLine()
 
-            -- Правая рабочая зона
             imgui.BeginChild("##MainArea", imgui.ImVec2(-1, -1), true)
                 local availW = imgui.GetContentRegionAvail().x
 
@@ -545,7 +525,6 @@ imgui.OnFrame(
                     end
 
                 elseif state.activeTab == 1 then
-                    -- 3 карточки статистики
                     local cardW = (availW - 16) / 3
                     statCard("Онлайн семьи", "38", "/150", 0xFF34D399, cardW)
                     imgui.SameLine()
@@ -727,7 +706,7 @@ imgui.OnFrame(
 
                     imgui.Separator()
                     if imgui.Button(toUtf8("Проверить обновления"), imgui.ImVec2(180, 32)) then
-                        checkAndUpdateScript(true)
+                        checkAndUpdateScript()
                     end
                     imgui.SameLine()
                     if imgui.Button(toUtf8("Перезагрузить скрипт"), imgui.ImVec2(180, 32)) then
@@ -743,13 +722,8 @@ imgui.OnFrame(
 function main()
     while not isSampAvailable() do wait(100) end
     sampRegisterChatCommand("dom", function() state.winOpen[0] = not state.winOpen[0] end)
-    chatMsg("v" .. CURRENT_VERSION .. " загружен. Меню: {f1c40f}/dom")
-
-    -- Одна отложенная проверка обновлений после загрузки игры
-    lua_thread.create(function()
-        wait(3000)
-        checkAndUpdateScript(false)
-    end)
+    sampRegisterChatCommand("dfhupdate", function() checkAndUpdateScript() end)
+    chatMsg("v" .. CURRENT_VERSION .. " загружен. Меню: {f1c40f}/dom {ffffff}| Обнова: {f1c40f}/dfhupdate")
 
     while true do
         wait(1000)
