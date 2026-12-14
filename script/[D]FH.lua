@@ -29,7 +29,7 @@ end
 
 -- ================= НАСТРОЙКИ GIT =================
 local CURRENT_VERSION = "0.2"
-local GITHUB_VERSION_URL = "https://raw.githubusercontent.com/Cr4ckX0/DominateHub/refs/heads/main/script/Update.json"
+local GITHUB_VERSION_URL = "https://raw.githubusercontent.com/Cr4ckX0/DominateHub/refs/heads/main/update/update.json"
 local FALLBACK_SCRIPT_URL = "https://raw.githubusercontent.com/Cr4ckX0/DominateHub/refs/heads/main/script/%5BD%5DFH.lua"
 
 -- ================= СОСТОЯНИЕ UI =================
