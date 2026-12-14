@@ -5,56 +5,78 @@ script_version("0.2")
 local imgui = require("mimgui")
 local encoding = require("encoding")
 local requests = require("requests")
+local ffi = require("ffi")
 
 encoding.default = "CP1251"
 local u8 = encoding.UTF8
 
--- ================= НАСТРОЙКИ GIT =================
-local CURRENT_VERSION = "1.0.0"
+-- Р‘РµР·РѕРїР°СЃРЅС‹Р№ РїРµСЂРµРІРѕРґ UTF-8 -> CP1251 РґР»СЏ SA-MP С‡Р°С‚Р° Рё mimgui
+local function toCp1251(str)
+    if not str or str == "" then return "" end
+    local ok, res = pcall(function()
+        return u8:decode(str)
+    end)
+    return ok and res or str
+end
+
+local function toUtf8(str)
+    if not str or str == "" then return "" end
+    local ok, res = pcall(function()
+        return u8(str)
+    end)
+    return ok and res or str
+end
+
+-- ================= РќРђРЎРўР РћР™РљР GIT =================
+local CURRENT_VERSION = "0.2"
 local GITHUB_VERSION_URL = "https://raw.githubusercontent.com/Cr4ckX0/DominateHub/refs/heads/main/script/Update.json"
 local FALLBACK_SCRIPT_URL = "https://raw.githubusercontent.com/Cr4ckX0/DominateHub/refs/heads/main/script/%5BD%5DFH.lua"
 
--- ================= СОСТОЯНИЕ UI =================
+-- ================= РЎРћРЎРўРћРЇРќРР• UI =================
 local renderWindow = imgui.new.bool(false)
-local updateStatus = imgui.new.char[256](u8"Ожидание проверки")
+local updateStatusText = "РћР¶РёРґР°РЅРёРµ РїСЂРѕРІРµСЂРєРё"
 local isUpdating = false
 local latestVersion = CURRENT_VERSION
 local changelogText = ""
 
-local function chatMsg(text)
-    sampAddChatMessage("{9b59b6}[[D]FH] {ffffff}" .. text, -1)
+local function setStatus(utf8Text)
+    updateStatusText = utf8Text
 end
 
--- ================= АВТООБНОВЛЕНИЕ =================
+local function chatMsg(utf8Text)
+    sampAddChatMessage("{9b59b6}[[D]FH] {ffffff}" .. toCp1251(utf8Text), -1)
+end
+
+-- ================= РђР’РўРћРћР‘РќРћР’Р›Р•РќРР• =================
 function checkAndUpdateScript(silent)
     if isUpdating then
         if not silent then
-            chatMsg("{f1c40f}Проверка обновления уже выполняется...")
+            chatMsg("{f1c40f}РџСЂРѕРІРµСЂРєР° РѕР±РЅРѕРІР»РµРЅРёСЏ СѓР¶Рµ РІС‹РїРѕР»РЅСЏРµС‚СЃСЏ...")
         end
         return
     end
 
     lua_thread.create(function()
         isUpdating = true
-        imgui.StrCopy(updateStatus, u8"Проверка Update.json...")
+        setStatus("РџСЂРѕРІРµСЂРєР° Update.json...")
 
         if not silent then
-            chatMsg("{f1c40f}Поиск обновлений...")
+            chatMsg("{f1c40f}РџРѕРёСЃРє РѕР±РЅРѕРІР»РµРЅРёР№...")
         end
 
         local ok, res = pcall(requests.get, GITHUB_VERSION_URL)
         if not ok or not res or res.status_code ~= 200 or not res.text then
             isUpdating = false
-            imgui.StrCopy(updateStatus, u8"Ошибка подключения к GitHub")
-            chatMsg("{e74c3c}Ошибка подключения к серверу обновлений!")
+            setStatus("РћС€РёР±РєР° РїРѕРґРєР»СЋС‡РµРЅРёСЏ Рє GitHub")
+            chatMsg("{e74c3c}РћС€РёР±РєР° РїРѕРґРєР»СЋС‡РµРЅРёСЏ Рє СЃРµСЂРІРµСЂСѓ РѕР±РЅРѕРІР»РµРЅРёР№!")
             return
         end
 
         local okJson, data = pcall(decodeJson, res.text)
         if not okJson or type(data) ~= "table" or not data.version then
             isUpdating = false
-            imgui.StrCopy(updateStatus, u8"Ошибка формата Update.json")
-            chatMsg("{e74c3c}Некорректный JSON в Update.json!")
+            setStatus("РћС€РёР±РєР° С„РѕСЂРјР°С‚Р° Update.json")
+            chatMsg("{e74c3c}РќРµРєРѕСЂСЂРµРєС‚РЅС‹Р№ JSON РІ Update.json!")
             return
         end
 
@@ -63,38 +85,36 @@ function checkAndUpdateScript(silent)
 
         if latestVersion == CURRENT_VERSION then
             isUpdating = false
-            imgui.StrCopy(updateStatus, u8("Актуальная версия: " .. CURRENT_VERSION))
+            setStatus("РђРєС‚СѓР°Р»СЊРЅР°СЏ РІРµСЂСЃРёСЏ: " .. CURRENT_VERSION)
             if not silent then
-                chatMsg("{2ecc71}Установлена актуальная версия: " .. CURRENT_VERSION)
+                chatMsg("{2ecc71}РЈСЃС‚Р°РЅРѕРІР»РµРЅР° Р°РєС‚СѓР°Р»СЊРЅР°СЏ РІРµСЂСЃРёСЏ: " .. CURRENT_VERSION)
             end
             return
         end
 
         local downloadUrl = (data.url and data.url ~= "") and tostring(data.url) or FALLBACK_SCRIPT_URL
-        imgui.StrCopy(updateStatus, u8("Скачивание v" .. latestVersion .. "..."))
-        chatMsg("{f1c40f}Найдено обновление v" .. latestVersion .. ". Загрузка...")
+        setStatus("РЎРєР°С‡РёРІР°РЅРёРµ v" .. latestVersion .. "...")
+        chatMsg("{f1c40f}РќР°Р№РґРµРЅРѕ РѕР±РЅРѕРІР»РµРЅРёРµ v" .. latestVersion .. ". Р—Р°РіСЂСѓР·РєР°...")
 
         local okDl, resScript = pcall(requests.get, downloadUrl)
         if not okDl or not resScript or resScript.status_code ~= 200 or not resScript.text or #resScript.text < 50 then
             isUpdating = false
-            imgui.StrCopy(updateStatus, u8"Ошибка скачивания скрипта")
-            chatMsg("{e74c3c}Не удалось загрузить файл обновления!")
+            setStatus("РћС€РёР±РєР° СЃРєР°С‡РёРІР°РЅРёСЏ СЃРєСЂРёРїС‚Р°")
+            chatMsg("{e74c3c}РќРµ СѓРґР°Р»РѕСЃСЊ Р·Р°РіСЂСѓР·РёС‚СЊ С„Р°Р№Р» РѕР±РЅРѕРІР»РµРЅРёСЏ!")
             return
         end
 
-        -- Защита: проверяем, что пришёл не HTML 404/страница авторизации
         local content = resScript.text
         if content:match("^%s*<!DOCTYPE") or content:match("^%s*<html") then
             isUpdating = false
-            imgui.StrCopy(updateStatus, u8"Сервер вернул HTML вместо Lua")
-            chatMsg("{e74c3c}Ошибка: получен HTML вместо кода скрипта (проверьте токен/доступ).")
+            setStatus("РЎРµСЂРІРµСЂ РІРµСЂРЅСѓР» HTML РІРјРµСЃС‚Рѕ Lua")
+            chatMsg("{e74c3c}РћС€РёР±РєР°: РїРѕР»СѓС‡РµРЅ HTML РІРјРµСЃС‚Рѕ РєРѕРґР° СЃРєСЂРёРїС‚Р°.")
             return
         end
 
         local scriptPath = thisScript().path
         local backupPath = scriptPath .. ".bak"
 
-        -- Создаём резервную копию текущей версии
         local oldFile = io.open(scriptPath, "rb")
         if oldFile then
             local oldData = oldFile:read("*a")
@@ -109,23 +129,23 @@ function checkAndUpdateScript(silent)
         local outFile = io.open(scriptPath, "wb")
         if not outFile then
             isUpdating = false
-            imgui.StrCopy(updateStatus, u8"Нет прав на запись файла")
-            chatMsg("{e74c3c}Не удалось записать обновление в " .. scriptPath)
+            setStatus("РќРµС‚ РїСЂР°РІ РЅР° Р·Р°РїРёСЃСЊ С„Р°Р№Р»Р°")
+            chatMsg("{e74c3c}РќРµ СѓРґР°Р»РѕСЃСЊ Р·Р°РїРёСЃР°С‚СЊ РѕР±РЅРѕРІР»РµРЅРёРµ РІ " .. scriptPath)
             return
         end
 
         outFile:write(content)
         outFile:close()
 
-        imgui.StrCopy(updateStatus, u8("Обновлено до v" .. latestVersion .. ", перезапуск..."))
-        chatMsg("{2ecc71}Обновлено до v" .. latestVersion .. "! Перезапуск через 1 сек...")
+        setStatus("РћР±РЅРѕРІР»РµРЅРѕ РґРѕ v" .. latestVersion .. ", РїРµСЂРµР·Р°РїСѓСЃРє...")
+        chatMsg("{2ecc71}РћР±РЅРѕРІР»РµРЅРѕ РґРѕ v" .. latestVersion .. "! РџРµСЂРµР·Р°РїСѓСЃРє С‡РµСЂРµР· 1 СЃРµРє...")
         wait(1000)
         isUpdating = false
         thisScript():reload()
     end)
 end
 
--- ================= ИНТЕРФЕЙС MIMGUI =================
+-- ================= РРќРўР•Р Р¤Р•Р™РЎ MIMGUI =================
 imgui.OnInitialize(function()
     imgui.GetIO().IniFilename = nil
     local style = imgui.GetStyle()
@@ -142,34 +162,34 @@ imgui.OnInitialize(function()
     colors[imgui.Col.ButtonActive] = imgui.ImVec4(0.25, 0.12, 0.40, 1.00)
 end)
 
-local newFrame = imgui.OnFrame(
+imgui.OnFrame(
     function() return renderWindow[0] end,
-    function(player)
+    function()
         local io = imgui.GetIO()
         imgui.SetNextWindowPos(imgui.ImVec2(io.DisplaySize.x * 0.5, io.DisplaySize.y * 0.5), imgui.Cond.FirstUseEver, imgui.ImVec2(0.5, 0.5))
         imgui.SetNextWindowSize(imgui.ImVec2(460, 290), imgui.Cond.FirstUseEver)
 
-        if imgui.Begin(u8"[D]FH — DominateHub", renderWindow, imgui.WindowFlags.NoCollapse) then
-            imgui.Text(u8("Текущая версия: " .. CURRENT_VERSION))
+        if imgui.Begin(toUtf8("[D]FH вЂ” DominateHub"), renderWindow, imgui.WindowFlags.NoCollapse) then
+            imgui.Text(toUtf8("РўРµРєСѓС‰Р°СЏ РІРµСЂСЃРёСЏ: " .. CURRENT_VERSION))
             imgui.SameLine()
-            imgui.TextDisabled(u8(" | Последняя: " .. latestVersion))
+            imgui.TextDisabled(toUtf8(" | РџРѕСЃР»РµРґРЅСЏСЏ: " .. latestVersion))
             imgui.Separator()
 
-            imgui.Text(u8("Статус: ") .. ffi.string(updateStatus))
+            imgui.Text(toUtf8("РЎС‚Р°С‚СѓСЃ: " .. updateStatusText))
 
-            if imgui.Button(u8"Проверить обновления", imgui.ImVec2(180, 30)) then
+            if imgui.Button(toUtf8("РџСЂРѕРІРµСЂРёС‚СЊ РѕР±РЅРѕРІР»РµРЅРёСЏ"), imgui.ImVec2(180, 30)) then
                 checkAndUpdateScript(false)
             end
 
             imgui.SameLine()
-            if imgui.Button(u8"Перезагрузить скрипт", imgui.ImVec2(180, 30)) then
+            if imgui.Button(toUtf8("РџРµСЂРµР·Р°РіСЂСѓР·РёС‚СЊ СЃРєСЂРёРїС‚"), imgui.ImVec2(180, 30)) then
                 thisScript():reload()
             end
 
             if changelogText ~= "" then
                 imgui.Spacing()
                 imgui.BeginChild("ChangelogBox", imgui.ImVec2(-1, 110), true)
-                imgui.TextWrapped(u8(changelogText))
+                imgui.TextWrapped(toUtf8(changelogText))
                 imgui.EndChild()
             end
 
@@ -178,7 +198,7 @@ local newFrame = imgui.OnFrame(
     end
 )
 
--- ================= ТОЧКА ВХОДА =================
+-- ================= РўРћР§РљРђ Р’РҐРћР”Рђ =================
 function main()
     while not isSampAvailable() do wait(100) end
 
@@ -186,7 +206,7 @@ function main()
         renderWindow[0] = not renderWindow[0]
     end)
 
-    chatMsg("Скрипт загружен. Меню: {f1c40f}/dfh")
+    chatMsg("РЎРєСЂРёРїС‚ Р·Р°РіСЂСѓР¶РµРЅ. РњРµРЅСЋ: {f1c40f}/dfh")
     checkAndUpdateScript(true)
 
     while true do
