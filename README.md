@@ -329,7 +329,7 @@
 
 идея, механика, интерфейс, тесты в игре
 
-[![Discord](https://img.shields.io/badge/Discord-написать-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.com/users/ВСТАВЬ_DISCORD_ID_РОМАНА)
+[![Discord](https://img.shields.io/badge/Discord-написать-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.com/users/kova1enok)
 
 </td>
 <td align="center" width="50%">
@@ -339,7 +339,7 @@
 
 идея, механика, интерфейс, тесты в игре
 
-[![Discord](https://img.shields.io/badge/Discord-написать-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.com/users/ВСТАВЬ_DISCORD_ID_LINDER_KADEN)
+[![Discord](https://img.shields.io/badge/Discord-написать-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.com/users/avelran)
 
 </td>
 </tr>
@@ -364,10 +364,6 @@
 ---
 
 <div align="center">
-
-⭐ **Понравился скрипт? Поставь звезду репозиторию.** ⭐
-
-[![Star History](https://api.star-history.com/svg?repos=Cr4ckX0/DominateHub&type=Date&theme=dark)](https://star-history.com/#Cr4ckX0/DominateHub&Date)
 
 Сделано для семьи **Dominate** 🖤 &nbsp;•&nbsp; © Roman_Kovalenok & Linder_Kaden
 
