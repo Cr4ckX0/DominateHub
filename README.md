@@ -339,7 +339,7 @@
 
 идея, механика, интерфейс, тесты в игре
 
-[![Discord](https://img.shields.io/badge/Discord-написать-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.com/users/avelran)
+[![Discord](https://img.shields.io/badge/Discord-написать-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.com/users/1507518409988903043)
 
 </td>
 </tr>
