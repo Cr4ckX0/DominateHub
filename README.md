@@ -329,7 +329,7 @@
 
 идея, механика, интерфейс, тесты в игре
 
-[![Discord](https://img.shields.io/badge/Discord-написать-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.com/users/kova1enok)
+[![Discord](https://img.shields.io/badge/Discord-написать-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.com/users/521501224080637982)
 
 </td>
 <td align="center" width="50%">
@@ -347,8 +347,7 @@
 
 <div align="center">
 
-💬 **Сервер семьи:** [Dominate в Discord](https://discord.gg/ВСТАВЬ_ИНВАЙТ)
-
+💬 **Сервер семьи:** [Dominate в Discord](https://discord.gg/M5wUbjrTa)
 </div>
 
 ---
